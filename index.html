@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Trip Planner</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  </head>
+  <body>
+
+    <div class="container">
+
+      <!-- HEADER -->
+      <h1 class="app-title">🌍 AI Trip Planner</h1>
+      <p class="app-subtitle">Real-time weather + AI powered travel advice</p>
+
+      <!-- SEARCH -->
+      <div class="search-bar">
+        <input type="text" id="cityInput" placeholder="Enter destination city..." />
+        <button id="searchBtn">Search</button>
+      </div>
+
+      <!-- ERROR -->
+      <p class="error" id="errorMsg"></p>
+
+      <!-- TWO COLUMN TOP ROW -->
+      <div class="top-row">
+
+        <!-- WEATHER CARD -->
+        <div class="weather-card" id="weatherCard">
+          <h2 id="cityName">--</h2>
+          <img id="weatherIcon" src="" alt="weather icon" />
+          <p id="description">--</p>
+          <h1 id="temperature">--°C</h1>
+          <div class="details">
+            <span id="humidity">Humidity: --%</span>
+            <span id="windSpeed">Wind: -- m/s</span>
+          </div>
+        </div>
+
+        <!-- AQI CARD -->
+        <div class="aqi-card" id="aqiCard">
+          <h3>Air Quality Index</h3>
+          <div class="aqi-indicator">
+            <span class="aqi-badge" id="aqiBadge">--</span>
+            <span class="aqi-label" id="aqiLabel">--</span>
+          </div>
+          <p class="aqi-advice" id="aqiAdvice">--</p>
+          <div class="pollutants">
+            <span id="pm25">PM2.5: --</span>
+            <span id="pm10">PM10: --</span>
+            <span id="co">CO: --</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TWO COLUMN BOTTOM ROW -->
+      <div class="bottom-row">
+
+        <!-- AI CARD -->
+        <div class="ai-card" id="aiCard">
+          <h3>🤖 Ask AI Travel Assistant</h3>
+          <div class="ai-input-row">
+            <input type="text" id="aiQuestion"
+              placeholder="Plan my 3-day itinerary..." />
+            <button id="aiBtn">Ask AI</button>
+          </div>
+          <div class="ai-response" id="aiResponse">
+            <p class="ai-placeholder">Search for a city first, then ask me anything!</p>
+          </div>
+        </div>
+
+        <!-- MAP -->
+        <div id="map"></div>
+
+      </div>
+
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/ai.js"></script>
+  </body>
+</html>
