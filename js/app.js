@@ -57,16 +57,38 @@ cityInput.addEventListener("keypress", function (e) {
 // Fetch weather
 async function fetchWeather(city) {
   const url = `${BASE_URL}?q=${city}&appid=${API_KEY}&units=metric`;
-  try {
-    const response = await fetch(url);
+    try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      }
+    );
+
     const data = await response.json();
-    if (data.cod !== 200 && data.cod !== "200") {
-      errorMsg.textContent = "City not found. Please try again.";
-      return;
+
+    // Log full response for debugging
+    console.log("Gemini status:", response.status);
+    console.log("Gemini response:", JSON.stringify(data));
+
+    // Check if Gemini returned an error
+    if (!data.candidates || data.candidates.length === 0) {
+      return res.status(500).json({ 
+        error: "Gemini error", 
+        details: data 
+      });
     }
-    updateUI(data);
+
+    const text = data.candidates[0].content.parts[0].text;
+    res.status(200).json({ result: text });
+
   } catch (error) {
-    errorMsg.textContent = "Something went wrong. Check your connection.";
+    console.log("Catch error:", error.message);
+    res.status(500).json({ error: error.message });
   }
 }
 
