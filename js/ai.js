@@ -3,23 +3,25 @@ const aiQuestion = document.getElementById("aiQuestion");
 const aiResponse = document.getElementById("aiResponse");
 
 aiBtn.addEventListener("click", async function () {
-
   // Check if city has been searched first
   if (!window.weatherContext || !window.weatherContext.city) {
-    aiResponse.innerHTML = '<p class="ai-placeholder">Please search for a city first!</p>';
+    aiResponse.innerHTML =
+      '<p class="ai-placeholder">Please search for a city first!</p>';
     return;
   }
 
   const question = aiQuestion.value.trim();
   if (question === "") {
-    aiResponse.innerHTML = '<p class="ai-placeholder">Please type a question first!</p>';
+    aiResponse.innerHTML =
+      '<p class="ai-placeholder">Please type a question first!</p>';
     return;
   }
 
   // Show loading state
   aiBtn.disabled = true;
   aiBtn.textContent = "Thinking...";
-  aiResponse.innerHTML = '<p class="ai-loading">✨ AI is planning your trip...</p>';
+  aiResponse.innerHTML =
+    '<p class="ai-loading">✨ AI is planning your trip...</p>';
 
   try {
     const response = await fetch("/api/plan", {
@@ -30,8 +32,8 @@ aiBtn.addEventListener("click", async function () {
         temperature: window.weatherContext.temperature,
         condition: window.weatherContext.condition,
         aqi: window.weatherContext.aqi,
-        question: question
-      })
+        question: question,
+      }),
     });
 
     const data = await response.json();
@@ -39,11 +41,10 @@ aiBtn.addEventListener("click", async function () {
     if (data.result) {
       aiResponse.textContent = data.result;
     } else {
-      aiResponse.innerHTML = '<p class="ai-placeholder">Something went wrong. Try again.</p>';
+      aiResponse.textContent = "Error: " + JSON.stringify(data);
     }
-
   } catch (error) {
-    aiResponse.innerHTML = '<p class="ai-placeholder">Could not reach AI. Check connection.</p>';
+    aiResponse.textContent = "Fetch error: " + error.message;
   }
 
   // Reset button
