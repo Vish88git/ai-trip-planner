@@ -14,17 +14,40 @@ const errorMsg = document.getElementById("errorMsg");
 
 // AQI lookup table
 const aqiLevels = {
-  1: { label: "Good", class: "aqi-good", advice: "Air quality is excellent. Perfect for outdoor activities!" },
-  2: { label: "Fair", class: "aqi-fair", advice: "Air quality is acceptable. Sensitive individuals should limit prolonged outdoor exposure." },
-  3: { label: "Moderate", class: "aqi-moderate", advice: "Sensitive groups may experience health effects. Consider reducing outdoor activities." },
-  4: { label: "Poor", class: "aqi-poor", advice: "Health effects possible for everyone. Limit outdoor activities and wear a mask." },
-  5: { label: "Very Poor", class: "aqi-verypoor", advice: "Health alert! Avoid outdoor activities. Keep windows closed." }
+  1: {
+    label: "Good",
+    class: "aqi-good",
+    advice: "Air quality is excellent. Perfect for outdoor activities!",
+  },
+  2: {
+    label: "Fair",
+    class: "aqi-fair",
+    advice:
+      "Air quality is acceptable. Sensitive individuals should limit prolonged outdoor exposure.",
+  },
+  3: {
+    label: "Moderate",
+    class: "aqi-moderate",
+    advice:
+      "Sensitive groups may experience health effects. Consider reducing outdoor activities.",
+  },
+  4: {
+    label: "Poor",
+    class: "aqi-poor",
+    advice:
+      "Health effects possible for everyone. Limit outdoor activities and wear a mask.",
+  },
+  5: {
+    label: "Very Poor",
+    class: "aqi-verypoor",
+    advice: "Health alert! Avoid outdoor activities. Keep windows closed.",
+  },
 };
 
 // Initialise map
-let map = L.map('map').setView([20.5937, 78.9629], 5);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '© OpenStreetMap contributors'
+let map = L.map("map").setView([20.5937, 78.9629], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "© OpenStreetMap contributors",
 }).addTo(map);
 let marker = null;
 
@@ -32,10 +55,7 @@ let marker = null;
 function updateMap(lat, lon, label) {
   map.setView([lat, lon], 10);
   if (marker) marker.remove();
-  marker = L.marker([lat, lon])
-    .addTo(map)
-    .bindPopup(label)
-    .openPopup();
+  marker = L.marker([lat, lon]).addTo(map).bindPopup(label).openPopup();
 }
 
 // Search button click
@@ -57,16 +77,16 @@ cityInput.addEventListener("keypress", function (e) {
 // Fetch weather
 async function fetchWeather(city) {
   const url = `${BASE_URL}?q=${city}&appid=${API_KEY}&units=metric`;
-    try {
+  try {
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
+          contents: [{ parts: [{ text: prompt }] }],
+        }),
+      },
     );
 
     const data = await response.json();
@@ -77,15 +97,14 @@ async function fetchWeather(city) {
 
     // Check if Gemini returned an error
     if (!data.candidates || data.candidates.length === 0) {
-      return res.status(500).json({ 
-        error: "Gemini error", 
-        details: data 
+      return res.status(500).json({
+        error: "Gemini error",
+        details: data,
       });
     }
 
     const text = data.candidates[0].content.parts[0].text;
     res.status(200).json({ result: text });
-
   } catch (error) {
     console.log("Catch error:", error.message);
     res.status(500).json({ error: error.message });
@@ -101,14 +120,18 @@ function updateUI(data) {
   windSpeed.textContent = `Wind: ${data.wind.speed} m/s`;
   weatherIcon.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
   weatherIcon.alt = data.weather[0].description;
-  updateMap(data.coord.lat, data.coord.lon, `${data.name}, ${data.sys.country}`);
+  updateMap(
+    data.coord.lat,
+    data.coord.lon,
+    `${data.name}, ${data.sys.country}`,
+  );
   fetchAQI(data.coord.lat, data.coord.lon);
 
   // Store weather context for AI
   window.weatherContext = {
     city: `${data.name}, ${data.sys.country}`,
     temperature: `${Math.round(data.main.temp)}°C`,
-    condition: data.weather[0].description
+    condition: data.weather[0].description,
   };
 }
 
@@ -116,16 +139,36 @@ function updateUI(data) {
 async function fetchAQI(lat, lon) {
   const url = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
   try {
-    const response = await fetch(url);
-    const data = await response.json();
-    const aqi = data.list[0].main.aqi;
-    const components = data.list[0].components;
-    updateAQI(aqi, components);
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+        }),
+      },
+    );
 
-    // Store AQI context for AI
-    window.weatherContext.aqi = aqi;
+    const data = await response.json();
+
+    // Log full response for debugging
+    console.log("Gemini status:", response.status);
+    console.log("Gemini response:", JSON.stringify(data));
+
+    // Check if Gemini returned an error
+    if (!data.candidates || data.candidates.length === 0) {
+      return res.status(500).json({
+        error: "Gemini error",
+        details: data,
+      });
+    }
+
+    const text = data.candidates[0].content.parts[0].text;
+    res.status(200).json({ result: text });
   } catch (error) {
-    console.error("AQI fetch failed:", error);
+    console.log("Catch error:", error.message);
+    res.status(500).json({ error: error.message });
   }
 }
 
@@ -142,7 +185,9 @@ function updateAQI(aqi, components) {
   aqiLabel.className = `aqi-label ${level.class}`;
   aqiAdvice.textContent = level.advice;
 
-  document.getElementById("pm25").textContent = `PM2.5: ${components.pm2_5.toFixed(1)}`;
-  document.getElementById("pm10").textContent = `PM10: ${components.pm10.toFixed(1)}`;
+  document.getElementById("pm25").textContent =
+    `PM2.5: ${components.pm2_5.toFixed(1)}`;
+  document.getElementById("pm10").textContent =
+    `PM10: ${components.pm10.toFixed(1)}`;
   document.getElementById("co").textContent = `CO: ${components.co.toFixed(1)}`;
 }
