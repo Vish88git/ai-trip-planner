@@ -78,36 +78,15 @@ cityInput.addEventListener("keypress", function (e) {
 async function fetchWeather(city) {
   const url = `${BASE_URL}?q=${city}&appid=${API_KEY}&units=metric`;
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      },
-    );
-
+    const response = await fetch(url);
     const data = await response.json();
-
-    // Log full response for debugging
-    console.log("Gemini status:", response.status);
-    console.log("Gemini response:", JSON.stringify(data));
-
-    // Check if Gemini returned an error
-    if (!data.candidates || data.candidates.length === 0) {
-      return res.status(500).json({
-        error: "Gemini error",
-        details: data,
-      });
+    if (data.cod !== 200 && data.cod !== "200") {
+      errorMsg.textContent = "City not found. Please try again.";
+      return;
     }
-
-    const text = data.candidates[0].content.parts[0].text;
-    res.status(200).json({ result: text });
+    updateUI(data);
   } catch (error) {
-    console.log("Catch error:", error.message);
-    res.status(500).json({ error: error.message });
+    errorMsg.textContent = "Something went wrong. Check your connection.";
   }
 }
 
@@ -139,36 +118,16 @@ function updateUI(data) {
 async function fetchAQI(lat, lon) {
   const url = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      },
-    );
-
+    const response = await fetch(url);
     const data = await response.json();
+    const aqi = data.list[0].main.aqi;
+    const components = data.list[0].components;
+    updateAQI(aqi, components);
 
-    // Log full response for debugging
-    console.log("Gemini status:", response.status);
-    console.log("Gemini response:", JSON.stringify(data));
-
-    // Check if Gemini returned an error
-    if (!data.candidates || data.candidates.length === 0) {
-      return res.status(500).json({
-        error: "Gemini error",
-        details: data,
-      });
-    }
-
-    const text = data.candidates[0].content.parts[0].text;
-    res.status(200).json({ result: text });
+    // Store AQI context for AI
+    window.weatherContext.aqi = aqi;
   } catch (error) {
-    console.log("Catch error:", error.message);
-    res.status(500).json({ error: error.message });
+    console.error("AQI fetch failed:", error);
   }
 }
 
