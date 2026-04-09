@@ -23,27 +23,32 @@ Use simple formatting with sections.
   `;
 
   try {
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+    const openaiRes = await fetch(
+      "https://api.openai.com/v1/chat/completions",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          model: "gpt-4o-mini",
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: 500,
         }),
       },
     );
 
-    const data = await geminiRes.json();
+    const data = await openaiRes.json();
 
-    if (!data.candidates || data.candidates.length === 0) {
+    if (!data.choices || data.choices.length === 0) {
       return res.status(500).json({
-        error: "No candidates from Gemini",
+        error: "No response from OpenAI",
         raw: data,
       });
     }
 
-    const text = data.candidates[0].content.parts[0].text;
+    const text = data.choices[0].message.content;
     return res.status(200).json({ result: text });
   } catch (error) {
     return res.status(500).json({ error: error.message });
